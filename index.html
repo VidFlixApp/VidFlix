@@ -349,13 +349,49 @@
             if (ogTitle) ogTitle.setAttribute('content', decodedTitle + " on Vidflix");
         }
 
+        // Dynamically fetch latest APK download URL from Cloudflare Worker if available
+        try {
+            fetch("https://vidflix.jemin859.workers.dev/update")
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data && data.update_url && data.update_url.startsWith("https://")) {
+                        const dlBtn = document.getElementById("downloadAppBtn");
+                        if (dlBtn) dlBtn.href = data.update_url;
+                    }
+                })
+                .catch(function() {});
+        } catch (_) {}
+
         if (redirectTo) {
-            const appUrl = decodeURIComponent(redirectTo);
+            const appUrl = decodeURIComponent(redirectTo).trim();
+            const lowerUrl = appUrl.toLowerCase();
+
+            // Allow csshare:... (movie share format), cloudstream schemes, vidflix, or https
+            const isSafe = lowerUrl.startsWith("csshare:") ||
+                          lowerUrl.startsWith("csshare://") ||
+                          lowerUrl.startsWith("cloudstream") ||
+                          lowerUrl.startsWith("vidflix") ||
+                          lowerUrl.startsWith("https://");
+
+            if (!isSafe) {
+                console.warn("Blocked unsafe redirect target:", appUrl);
+                document.getElementById('displayTitle').innerText = "Security Alert";
+                document.getElementById('displaySubtitle').innerText = "Unsupported or unsafe redirect link.";
+                document.getElementById('openAppBtn').style.display = 'none';
+                const loader = document.getElementById('loader');
+                if (loader) loader.style.display = 'none';
+                return;
+            }
+
             const openAppBtn = document.getElementById('openAppBtn');
             openAppBtn.href = appUrl;
 
             // Automatically open app
-            window.location.href = appUrl;
+            try {
+                window.location.href = appUrl;
+            } catch (err) {
+                console.error("Redirect error", err);
+            }
 
             // Hide spinner after 2.5s if app is not installed
             setTimeout(function() {
