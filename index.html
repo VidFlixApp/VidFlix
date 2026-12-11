@@ -296,7 +296,7 @@
             border-top: 1px solid rgba(255, 255, 255, 0.08);
             font-size: 12px;
             letter-spacing: 0.04em;
-            color: #71717a;
+            color: #9c9ca6;
         }
 
         @media (max-width: 480px) {
@@ -319,20 +319,20 @@
 
 <div class="bg" aria-hidden="true"><span></span><span></span></div>
 
-<div class="container">
+<main class="container">
     <div class="emblem" aria-hidden="true"></div>
     <div class="logo">VIDFLIX</div>
     
-    <div class="spinner" id="loader"></div>
+    <div class="spinner" id="loader" role="progressbar" aria-label="Opening Vidflix"></div>
     
-    <div class="movie-title" id="displayTitle">Opening in Vidflix...</div>
-    <div class="subtitle" id="displaySubtitle">Wait a moment while we redirect you to the app.</div>
+    <h1 class="movie-title" id="displayTitle">Opening in Vidflix...</h1>
+    <p class="subtitle" id="displaySubtitle" aria-live="polite">Wait a moment while we redirect you to the app.</p>
 
     <a href="#" class="btn btn-primary" id="openAppBtn">▶ Open in Vidflix App</a>
-    <a href="https://github.com/VidFlixApp/VidFlix/releases/download/v1.0.5/VidFlix_v1.0.5.apk" class="btn btn-secondary" id="downloadAppBtn">⬇ Download Vidflix App (APK)</a>
+    <a href="https://github.com/VidFlixApp/VidFlix/releases/download/v1.0.0/VidFlix.apk" class="btn btn-secondary" id="downloadAppBtn">⬇ Download Vidflix App (APK)</a>
 
     <div class="footer">Vidflix Streaming • Fast & Free</div>
-</div>
+</main>
 
 <script>
     (function() {
@@ -366,12 +366,29 @@
             const appUrl = decodeURIComponent(redirectTo).trim();
             const lowerUrl = appUrl.toLowerCase();
 
-            // Allow csshare:... (movie share format), cloudstream schemes, vidflix, or https
+            // Allow csshare:... (movie share format), cloudstream/vidflix app schemes, or trusted VidFlix/GitHub https hosts
+            const allowedHosts = new Set([
+                "vidflixpro.vercel.app",
+                "vidflix-download.vercel.app",
+                "vidflix.jemin859.workers.dev",
+                "github.com"
+            ]);
+            let isAllowedHttps = false;
+            if (lowerUrl.startsWith("https://")) {
+                try {
+                    const parsed = new URL(appUrl);
+                    isAllowedHttps = parsed.protocol === "https:" && allowedHosts.has(parsed.hostname.toLowerCase());
+                } catch (_) {
+                    isAllowedHttps = false;
+                }
+            }
             const isSafe = lowerUrl.startsWith("csshare:") ||
                           lowerUrl.startsWith("csshare://") ||
-                          lowerUrl.startsWith("cloudstream") ||
-                          lowerUrl.startsWith("vidflix") ||
-                          lowerUrl.startsWith("https://");
+                          lowerUrl.startsWith("cloudstream://") ||
+                          lowerUrl.startsWith("cloudstream:") ||
+                          lowerUrl.startsWith("vidflix://") ||
+                          lowerUrl.startsWith("vidflix:") ||
+                          isAllowedHttps;
 
             if (!isSafe) {
                 console.warn("Blocked unsafe redirect target:", appUrl);
